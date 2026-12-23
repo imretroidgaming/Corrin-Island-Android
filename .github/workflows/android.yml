@@ -1,5 +1,5 @@
 
-name: Build Corrin Standard 2.00 and Yuna 1.75
+name: Build Corrin Standard 2.01 and Yuna 1.76
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Extract shared Corrin source
-        run: unzip -o Corrin_Island_Shared_Core_2_00_Source.zip
+        run: unzip -o Corrin_Island_Shared_Core_2_01_Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -29,58 +29,58 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build Standard Edition HTML
-        working-directory: Corrin_Island_Shared_Core_2_00/src
+        working-directory: Corrin_Island_Shared_Core_2_01/src
         run: |
           mkdir -p ../out
           ED=std bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
       - name: Configure Standard Edition Android
-        working-directory: Corrin_Island_Shared_Core_2_00
+        working-directory: Corrin_Island_Shared_Core_2_01
         run: |
           sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.standard"/' android/app/build.gradle
-          sed -i 's/versionCode [0-9]*/versionCode 100/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "2.00"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 101/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "2.01"/' android/app/build.gradle
           sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Corrin Island</string>#' android/app/src/main/res/values/strings.xml
 
-      - name: Build Corrin Standard 2.00 APK
-        working-directory: Corrin_Island_Shared_Core_2_00/android
+      - name: Build Corrin Standard 2.01 APK
+        working-directory: Corrin_Island_Shared_Core_2_01/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Preserve Standard APK
         run: |
           mkdir -p built
-          cp Corrin_Island_Shared_Core_2_00/android/app/build/outputs/apk/release/app-release.apk built/Corrin-Island-Standard-2.00.apk
+          cp Corrin_Island_Shared_Core_2_01/android/app/build/outputs/apk/release/app-release.apk built/Corrin-Island-Standard-2.01.apk
 
       - name: Build Yuna Edition HTML
-        working-directory: Corrin_Island_Shared_Core_2_00/src
+        working-directory: Corrin_Island_Shared_Core_2_01/src
         run: |
           ED=special bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
       - name: Configure Yuna Edition Android
-        working-directory: Corrin_Island_Shared_Core_2_00
+        working-directory: Corrin_Island_Shared_Core_2_01
         run: |
           sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.game"/' android/app/build.gradle
-          sed -i 's/versionCode [0-9]*/versionCode 75/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.75"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 76/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.76"/' android/app/build.gradle
           sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Yuna’s Island</string>#' android/app/src/main/res/values/strings.xml
 
-      - name: Build Yuna's Island 1.75 APK
-        working-directory: Corrin_Island_Shared_Core_2_00/android
+      - name: Build Yuna's Island 1.76 APK
+        working-directory: Corrin_Island_Shared_Core_2_01/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Preserve Yuna APK
-        run: cp Corrin_Island_Shared_Core_2_00/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.75.apk
+        run: cp Corrin_Island_Shared_Core_2_01/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.76.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Corrin-Island-Standard-2.00-APK
-          path: built/Corrin-Island-Standard-2.00.apk
+          name: Corrin-Island-Standard-2.01-APK
+          path: built/Corrin-Island-Standard-2.01.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Yunas-Island-1.75-APK
-          path: built/Yunas-Island-1.75.apk
+          name: Yunas-Island-1.76-APK
+          path: built/Yunas-Island-1.76.apk
           if-no-files-found: error
