@@ -11,8 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract shared Corrin source
-        run: unzip -o Corrin_Island_Shared_Core_1_97_Source.zip
+      - name: Locate and extract 1.97 source
+        run: |
+          ZIP=$(find . -maxdepth 2 -type f -iname '*1_97*.zip' -print -quit)
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: Upload the 1.97 source ZIP first."
+            ls -la
+            exit 1
+          fi
+          echo "Using $ZIP"
+          unzip -o "$ZIP"
 
       - uses: actions/setup-java@v4
         with:
@@ -34,7 +42,7 @@ jobs:
           ED=std bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
-      - name: Configure Standard Edition Android
+      - name: Configure Standard Edition
         working-directory: Corrin_Island_Shared_Core_1_97
         run: |
           sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.standard"/' android/app/build.gradle
@@ -42,7 +50,7 @@ jobs:
           sed -i 's/versionName "[^"]*"/versionName "1.97"/' android/app/build.gradle
           sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Corrin Island</string>#' android/app/src/main/res/values/strings.xml
 
-      - name: Build Corrin Standard 1.97 APK
+      - name: Build Corrin 1.97
         working-directory: Corrin_Island_Shared_Core_1_97/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
@@ -57,7 +65,7 @@ jobs:
           ED=special bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
-      - name: Configure Yuna Edition Android
+      - name: Configure Yuna Edition
         working-directory: Corrin_Island_Shared_Core_1_97
         run: |
           sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.game"/' android/app/build.gradle
@@ -65,12 +73,13 @@ jobs:
           sed -i 's/versionName "[^"]*"/versionName "1.72"/' android/app/build.gradle
           sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Yuna’s Island</string>#' android/app/src/main/res/values/strings.xml
 
-      - name: Build Yuna's Island 1.72 APK
+      - name: Build Yuna 1.72
         working-directory: Corrin_Island_Shared_Core_1_97/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Preserve Yuna APK
-        run: cp Corrin_Island_Shared_Core_1_97/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.72.apk
+        run: |
+          cp Corrin_Island_Shared_Core_1_97/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.72.apk
 
       - uses: actions/upload-artifact@v4
         with:
