@@ -16,7 +16,7 @@ jobs:
           set -euo pipefail
           archive=Corrin_Island_Shared_Core_2_14_Source.zip
           if [ ! -f "$archive" ]; then
-            echo "Missing source archive: $archive"
+            echo "Missing exact source archive: $archive"
             ls -lh *.zip || true
             exit 1
           fi
@@ -81,8 +81,29 @@ jobs:
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Preserve Yuna APK
+        run: cp Corrin_Island_Shared_Core_2_14/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.89.apk
+
+      - name: Verify APK signatures and package metadata
         run: |
-          cp Corrin_Island_Shared_Core_2_14/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.89.apk
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          expected=1a4d91b38706406963e7405c04ac7772af63a8bd920c8916f17af2fdfb8fcf1b
+          for apk in built/*.apk; do
+            "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$apk.signature.txt"
+            grep -Fi "certificate SHA-256 digest: $expected" "$apk.signature.txt"
+            "$tools/aapt" dump badging "$apk" > "$apk.metadata.txt"
+            head -n 3 "$apk.metadata.txt"
+          done
+          grep -F "package: name='com.corrinisland.standard' versionCode='114' versionName='2.14'" built/Corrin-Island-Standard-2.14.apk.metadata.txt
+          grep -F "package: name='com.corrinisland.game' versionCode='89' versionName='1.89'" built/Yunas-Island-1.89.apk.metadata.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: APK-verification-report
+          path: |
+            built/*.signature.txt
+            built/*.metadata.txt
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:
