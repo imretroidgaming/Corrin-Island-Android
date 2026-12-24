@@ -1,20 +1,19 @@
-name: Build Corrin Island 2.15 Fresh Installation
+name: Build Yuna Island 1.90 Save Recovery
 
 on:
   workflow_dispatch:
   push:
 
 jobs:
-  build-corrin:
+  build-yuna:
     runs-on: ubuntu-24.04
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract source
+      - name: Extract recovery source
         run: |
-          unzip -tq Corrin_Island_Shared_Core_2_15_Source.zip
-          unzip -oq Corrin_Island_Shared_Core_2_15_Source.zip
+          unzip -tq Yuna_Recovery_1_90_Source.zip
+          unzip -oq Yuna_Recovery_1_90_Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -28,37 +27,28 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build game
-        working-directory: Corrin_Island_Shared_Core_2_15/src
+      - name: Build Yuna Edition
+        working-directory: Yuna_Recovery_1_90/src
         run: |
           mkdir -p ../out
-          ED=std bash build.sh
+          ED=special bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
-      - name: Configure fresh installation
-        working-directory: Corrin_Island_Shared_Core_2_15
-        run: |
-          sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.fresh"/' android/app/build.gradle
-          sed -i 's/versionCode [0-9]*/versionCode 115/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "2.15"/' android/app/build.gradle
-          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Corrin Island 2.15</string>#' android/app/src/main/res/values/strings.xml
-
-      - name: Build APK
-        working-directory: Corrin_Island_Shared_Core_2_15/android
+      - name: Build recovery APK
+        working-directory: Yuna_Recovery_1_90/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Prepare APK
+      - name: Verify recovery APK
         run: |
+          set -euo pipefail
           mkdir -p built
-          cp Corrin_Island_Shared_Core_2_15/android/app/build/outputs/apk/release/app-release.apk built/Corrin-Island-2.15-Fresh.apk
-
-      - name: Verify APK
-        run: |
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/Corrin-Island-2.15-Fresh.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/Corrin-Island-2.15-Fresh.apk
+          cp Yuna_Recovery_1_90/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.90-Recovery.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/Yunas-Island-1.90-Recovery.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/Yunas-Island-1.90-Recovery.apk > built/metadata.txt
+          grep -F "package: name='com.corrinisland.game' versionCode='90' versionName='1.90'" built/metadata.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Corrin-Island-2.15-Fresh-APK
-          path: built/Corrin-Island-2.15-Fresh.apk
+          name: Yunas-Island-1.90-Recovery-APK
+          path: built/Yunas-Island-1.90-Recovery.apk
           if-no-files-found: error
