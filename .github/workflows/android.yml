@@ -11,8 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract shared Corrin source
-        run: unzip -o Corrin_Island_Shared_Core_2_13_Source.zip
+      - name: Verify and extract shared Corrin source
+        run: |
+          ls -lh
+          test -f Corrin_2_13_Release.zip
+          unzip -tq Corrin_2_13_Release.zip
+          unzip -o Corrin_2_13_Release.zip
+          test -f Corrin_Island_Shared_Core_2_13/src/build.sh
 
       - uses: actions/setup-java@v4
         with:
@@ -70,7 +75,8 @@ jobs:
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Preserve Yuna APK
-        run: cp Corrin_Island_Shared_Core_2_13/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.88.apk
+        run: |
+          cp Corrin_Island_Shared_Core_2_13/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.88.apk
 
       - uses: actions/upload-artifact@v4
         with:
