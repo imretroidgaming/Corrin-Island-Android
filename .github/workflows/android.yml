@@ -1,4 +1,4 @@
-name: Build Yuna Island 1.90 Save Recovery
+name: Build Yunas Island 1.91 Christmas Edition
 
 on:
   workflow_dispatch:
@@ -7,13 +7,14 @@ on:
 jobs:
   build-yuna:
     runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract recovery source
+      - name: Extract source
         run: |
-          unzip -tq Yuna_Recovery_1_90_Source.zip
-          unzip -oq Yuna_Recovery_1_90_Source.zip
+          unzip -tq Yuna_Recovery_1_91_Source.zip
+          unzip -oq Yuna_Recovery_1_91_Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -27,28 +28,34 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build Yuna Edition
-        working-directory: Yuna_Recovery_1_90/src
+      - name: Build Yunas Island game assets
+        working-directory: Yuna_Recovery_1_91/src
         run: |
           mkdir -p ../out
           ED=special bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
-      - name: Build recovery APK
-        working-directory: Yuna_Recovery_1_90/android
-        run: bash ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Configure game name
+        working-directory: Yuna_Recovery_1_91
+        run: |
+          sed -i "s#<string name=\"app_name\">[^<]*</string>#<string name=\"app_name\">Yuna’s Island</string>#" android/app/src/main/res/values/strings.xml
 
-      - name: Verify recovery APK
+      - name: Build signed APK
+        working-directory: Yuna_Recovery_1_91/android
+        run: |
+          bash ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare and verify APK
         run: |
           set -euo pipefail
           mkdir -p built
-          cp Yuna_Recovery_1_90/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.90-Recovery.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/Yunas-Island-1.90-Recovery.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/Yunas-Island-1.90-Recovery.apk > built/metadata.txt
-          grep -F "package: name='com.corrinisland.game' versionCode='90' versionName='1.90'" built/metadata.txt
+          cp Yuna_Recovery_1_91/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.91.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/Yunas-Island-1.91.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/Yunas-Island-1.91.apk > built/metadata.txt
+          grep -F "package: name='com.corrinisland.game' versionCode='91' versionName='1.91'" built/metadata.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Yunas-Island-1.90-Recovery-APK
-          path: built/Yunas-Island-1.90-Recovery.apk
+          name: Yunas-Island-1.91-Christmas-Edition-APK
+          path: built/Yunas-Island-1.91.apk
           if-no-files-found: error
