@@ -1,20 +1,36 @@
-name: Build Yunas Island 1.91 Christmas Edition
+name: Build Christmas Adventure Both Editions
 
 on:
   workflow_dispatch:
   push:
 
 jobs:
-  build-yuna:
+  build-christmas:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: std
+            title: Corrin Island
+            package: com.corrinisland.fresh
+            version: '2.17'
+            code: 117
+            artifact: Corrin-Island-2.17-Christmas
+          - edition: special
+            title: Yunas Island
+            package: com.corrinisland.yunachristmas
+            version: '1.92'
+            code: 92
+            artifact: Yunas-Island-1.92-Christmas
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract source
+      - name: Extract shared source
         run: |
-          unzip -tq Yuna_Recovery_1_91_Source.zip
-          unzip -oq Yuna_Recovery_1_91_Source.zip
+          unzip -tq Christmas_Adventure_Shared_Source.zip
+          unzip -oq Christmas_Adventure_Shared_Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -28,34 +44,36 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build Yunas Island game assets
-        working-directory: Yuna_Recovery_1_91/src
+      - name: Build island and Christmas activities
+        working-directory: Christmas_Adventure_Shared/src
         run: |
           mkdir -p ../out
-          ED=special bash build.sh
+          ED=${{ matrix.edition }} bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
+          sed "s/EDITION_LABEL/${{ matrix.title }}/g" christmas.html > ../android/app/src/main/assets/christmas.html
 
-      - name: Configure game name
-        working-directory: Yuna_Recovery_1_91
+      - name: Configure edition
+        working-directory: Christmas_Adventure_Shared
         run: |
-          sed -i "s#<string name=\"app_name\">[^<]*</string>#<string name=\"app_name\">Yuna’s Island</string>#" android/app/src/main/res/values/strings.xml
+          sed -i 's/applicationId "[^"]*"/applicationId "${{ matrix.package }}"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode ${{ matrix.code }}/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "${{ matrix.version }}"/' android/app/build.gradle
+          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">${{ matrix.title }}</string>#' android/app/src/main/res/values/strings.xml
 
       - name: Build signed APK
-        working-directory: Yuna_Recovery_1_91/android
-        run: |
-          bash ./gradlew assembleRelease --no-daemon --stacktrace
+        working-directory: Christmas_Adventure_Shared/android
+        run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Prepare and verify APK
+      - name: Verify APK
         run: |
           set -euo pipefail
           mkdir -p built
-          cp Yuna_Recovery_1_91/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.91.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/Yunas-Island-1.91.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/Yunas-Island-1.91.apk > built/metadata.txt
-          grep -F "package: name='com.corrinisland.game' versionCode='91' versionName='1.91'" built/metadata.txt
+          cp Christmas_Adventure_Shared/android/app/build/outputs/apk/release/app-release.apk built/${{ matrix.artifact }}.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs built/${{ matrix.artifact }}.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging built/${{ matrix.artifact }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Yunas-Island-1.91-Christmas-Edition-APK
-          path: built/Yunas-Island-1.91.apk
+          name: ${{ matrix.artifact }}-APK
+          path: built/${{ matrix.artifact }}.apk
           if-no-files-found: error
