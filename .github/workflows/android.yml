@@ -1,4 +1,4 @@
-name: Build Yunas Island 1.89
+name: Build Yuna 1.77 GPS Edition
 
 on:
   workflow_dispatch:
@@ -9,11 +9,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
 
-      - name: Extract original source
+      - name: Verify source integrity
         run: |
-          unzip -tq Corrin_Island_Shared_Core_2_14_Source.zip
-          unzip -oq Corrin_Island_Shared_Core_2_14_Source.zip
+          ls -lh Yuna177_GPS_Source.zip
+          echo "19fe8eef025a692e5efef7286cb8891ca6ccfdfaa446e7818b134ac1ff53d48d  Yuna177_GPS_Source.zip" | sha256sum -c -
+          unzip -tq Yuna177_GPS_Source.zip
+          unzip -oq Yuna177_GPS_Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -27,33 +31,33 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Build personalized Yuna Edition
-        working-directory: Corrin_Island_Shared_Core_2_14/src
+      - name: Build personalized Yuna GPS Edition
+        working-directory: Corrin_Island_Shared_Core_2_02/src
         run: |
           mkdir -p ../out
           ED=special bash build.sh
           cp ../out/index.html ../android/app/src/main/assets/index.html
 
-      - name: Configure independent installation
-        working-directory: Corrin_Island_Shared_Core_2_14
+      - name: Configure separate Android installation
+        working-directory: Corrin_Island_Shared_Core_2_02
         run: |
-          sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.yuna189"/' android/app/build.gradle
-          sed -i 's/versionCode [0-9]*/versionCode 89/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.89"/' android/app/build.gradle
-          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Yunas Island 1.89</string>#' android/app/src/main/res/values/strings.xml
+          sed -i 's/applicationId "[^"]*"/applicationId "com.corrinisland.yunagps177"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 177/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.77-GPS"/' android/app/build.gradle
+          sed -i 's#<string name="app_name">[^<]*</string>#<string name="app_name">Yunas Island GPS</string>#' android/app/src/main/res/values/strings.xml
 
       - name: Build signed APK
-        working-directory: Corrin_Island_Shared_Core_2_14/android
+        working-directory: Corrin_Island_Shared_Core_2_02/android
         run: bash ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK
         run: |
           mkdir -p built
-          cp Corrin_Island_Shared_Core_2_14/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.89.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose built/Yunas-Island-1.89.apk
+          cp Corrin_Island_Shared_Core_2_02/android/app/build/outputs/apk/release/app-release.apk built/Yunas-Island-1.77-GPS.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose built/Yunas-Island-1.77-GPS.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Yunas-Island-1.89-APK
-          path: built/Yunas-Island-1.89.apk
+          name: Yunas-Island-1.77-GPS-APK
+          path: built/Yunas-Island-1.77-GPS.apk
           if-no-files-found: error
